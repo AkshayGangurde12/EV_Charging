@@ -1,0 +1,76 @@
+import { StyleSheet } from 'react-native';
+import { Colors } from '../theme/colors';
+
+export default StyleSheet.create({
+  container: { flex: 1, backgroundColor: Colors.background },
+  header: { flexDirection: 'row', padding: 16, alignItems: 'center' },
+  back: { padding: 8 },
+  backText: { fontSize: 24, color: Colors.primary },
+  title: { flex: 1, fontSize: 18, fontWeight: '800', color: Colors.text },
+  sub: { fontSize: 12, color: Colors.textSecondary },
+  statsRow: { flexDirection: 'row', marginHorizontal: 16, marginTop: 16 },
+  statBox: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    paddingVertical: 16,
+    borderRadius: 16,
+    marginRight: 10,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    elevation: 3
+  },
+  statSessions: { borderColor: Colors.primary },
+  statUnits: { borderColor: Colors.available },
+  statSpent: { borderColor: Colors.secondary },
+  statValue: { fontSize: 20, fontWeight: '800', color: Colors.text },
+  statLabel: { fontSize: 11, color: Colors.textLight, marginTop: 4 },
+  section: { marginHorizontal: 16, marginTop: 20 },
+  sectionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    elevation: 2
+  },
+  sectionTitle: { fontSize: 15, fontWeight: '800', color: Colors.text },
+  chevron: { fontSize: 20, color: Colors.textLight },
+  sectionTitleSmall: { fontSize: 15, fontWeight: '800', color: Colors.text, marginBottom: 10 },
+  listContent: { paddingBottom: 90 },
+  sessionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: 12,
+    marginHorizontal: 16,
+    marginBottom: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    elevation: 2
+  },
+  sessionChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    marginRight: 12
+  },
+  sessionChipDone: { backgroundColor: '#E7F7EE', borderWidth: 1, borderColor: Colors.available },
+  sessionChipText: { fontSize: 11, fontWeight: '800', color: Colors.available },
+  sessionInfo: { flex: 1 },
+  sessionTitle: { fontSize: 14, fontWeight: '700', color: Colors.text },
+  sessionSub: { fontSize: 12, color: Colors.textSecondary },
+  sessionMeta: { alignItems: 'flex-end' },
+  sessionValue: { fontSize: 13, fontWeight: '700', color: Colors.text },
+  centerLoader: { flex: 1, alignItems: 'center', justifyContent: 'center' }
+});

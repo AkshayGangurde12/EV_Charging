@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "Yano Charge",
+    "slug": "yano-charge",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#004AAD"
+    },
+    "updates": {
+      "fallbackToCacheTimeout": 0
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "config": {
+        "googleMapsApiKey": "AIzaSyAWdfBRjM18F28lR3JwatDMae906-_4z3A"
+      }
+    },
+    "android": {
+      "usesCleartextTraffic": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#004AAD"
+      },
+      "config": {
+        "googleMapsApiKey": "AIzaSyAWdfBRjM18F28lR3JwatDMae906-_4z3A",
+        "googleMaps": {
+          "apiKey": "AIzaSyAWdfBRjM18F28lR3JwatDMae906-_4z3A"
+        }
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA"
+      ],
+      "package": "com.anonymous.yanocharge"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow Yano Charge to use your location to find nearby charging stations."
+        }
+      ],
+      [
+        "expo-barcode-scanner",
+        {
+          "cameraPermission": "Allow Yano Charge to access your camera to scan charger QR codes."
+        }
+      ]
+    ]
+  }
+}
