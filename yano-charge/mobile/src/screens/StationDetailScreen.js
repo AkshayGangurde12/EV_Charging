@@ -8,6 +8,54 @@ import styles from './StationDetailScreen.styles';
 const LATITUDE_DELTA = 0.008;
 const LONGITUDE_DELTA = LATITUDE_DELTA * (Dimensions.get('window').width / 220);
 
+// Inline demo data for when backend is unreachable and a demo-* ID is tapped
+const DEMO_STATION_MAP = {
+  'demo-1': {
+    _id: 'demo-1', name: 'Yano Charge – Indiranagar', address: '100 Feet Road, Indiranagar',
+    city: 'Bengaluru', totalChargers: 4, availableChargers: 3, amenities: ['Cafe', 'Restroom', 'Parking'],
+    location: { type: 'Point', coordinates: [77.6403, 12.9719] },
+    chargers: [
+      { _id: 'd1c1', chargerId: 'YANO-01-01', type: 'DC', speedKw: 50, pricePerUnit: 18, connectorType: 'CCS2', status: 'available' },
+      { _id: 'd1c2', chargerId: 'YANO-01-02', type: 'DC', speedKw: 50, pricePerUnit: 18, connectorType: 'CCS2', status: 'available' },
+      { _id: 'd1c3', chargerId: 'YANO-01-03', type: 'AC', speedKw: 7.4, pricePerUnit: 12, connectorType: 'Type 2', status: 'available' },
+      { _id: 'd1c4', chargerId: 'YANO-01-04', type: 'AC', speedKw: 7.4, pricePerUnit: 12, connectorType: 'Type 2', status: 'occupied' },
+    ],
+  },
+  'demo-2': {
+    _id: 'demo-2', name: 'Yano Charge – Koramangala', address: '80 Feet Road, Koramangala 4th Block',
+    city: 'Bengaluru', totalChargers: 4, availableChargers: 2, amenities: ['Restroom', 'Parking', 'EV Lounge'],
+    location: { type: 'Point', coordinates: [77.6195, 12.9279] },
+    chargers: [
+      { _id: 'd2c1', chargerId: 'YANO-02-01', type: 'DC', speedKw: 50, pricePerUnit: 18, connectorType: 'CCS2', status: 'available' },
+      { _id: 'd2c2', chargerId: 'YANO-02-02', type: 'DC', speedKw: 50, pricePerUnit: 18, connectorType: 'CCS2', status: 'available' },
+      { _id: 'd2c3', chargerId: 'YANO-02-03', type: 'AC', speedKw: 7.4, pricePerUnit: 12, connectorType: 'Type 2', status: 'occupied' },
+      { _id: 'd2c4', chargerId: 'YANO-02-04', type: 'AC', speedKw: 7.4, pricePerUnit: 12, connectorType: 'Type 2', status: 'occupied' },
+    ],
+  },
+  'demo-3': {
+    _id: 'demo-3', name: 'Yano Charge – Whitefield', address: 'Whitefield Main Road',
+    city: 'Bengaluru', totalChargers: 4, availableChargers: 4, amenities: ['Cafe', 'Parking'],
+    location: { type: 'Point', coordinates: [77.7498, 12.9698] },
+    chargers: [
+      { _id: 'd3c1', chargerId: 'YANO-03-01', type: 'DC', speedKw: 50, pricePerUnit: 18, connectorType: 'CCS2', status: 'available' },
+      { _id: 'd3c2', chargerId: 'YANO-03-02', type: 'DC', speedKw: 50, pricePerUnit: 18, connectorType: 'CCS2', status: 'available' },
+      { _id: 'd3c3', chargerId: 'YANO-03-03', type: 'AC', speedKw: 7.4, pricePerUnit: 12, connectorType: 'Type 2', status: 'available' },
+      { _id: 'd3c4', chargerId: 'YANO-03-04', type: 'AC', speedKw: 7.4, pricePerUnit: 12, connectorType: 'Type 2', status: 'available' },
+    ],
+  },
+  'demo-4': {
+    _id: 'demo-4', name: 'Yano Charge – HSR Layout', address: 'Sector 7, HSR Layout',
+    city: 'Bengaluru', totalChargers: 4, availableChargers: 0, amenities: ['Restroom', 'Parking'],
+    location: { type: 'Point', coordinates: [77.6547, 12.9012] },
+    chargers: [
+      { _id: 'd4c1', chargerId: 'YANO-04-01', type: 'DC', speedKw: 50, pricePerUnit: 18, connectorType: 'CCS2', status: 'occupied' },
+      { _id: 'd4c2', chargerId: 'YANO-04-02', type: 'DC', speedKw: 50, pricePerUnit: 18, connectorType: 'CCS2', status: 'occupied' },
+      { _id: 'd4c3', chargerId: 'YANO-04-03', type: 'AC', speedKw: 7.4, pricePerUnit: 12, connectorType: 'Type 2', status: 'occupied' },
+      { _id: 'd4c4', chargerId: 'YANO-04-04', type: 'AC', speedKw: 7.4, pricePerUnit: 12, connectorType: 'Type 2', status: 'occupied' },
+    ],
+  },
+};
+
 export default function StationDetailScreen({ route, navigation }) {
   const { stationId } = route.params || {};
   const [station, setStation] = useState(null);
@@ -21,6 +69,17 @@ export default function StationDetailScreen({ route, navigation }) {
   const fetchStation = async () => {
     setLoading(true);
     try {
+      // Demo IDs (demo-1 … demo-4) are never valid MongoDB ObjectIds —
+      // skip the API call and use the local fallback instead.
+      if (stationId?.startsWith('demo-')) {
+        const demo = DEMO_STATION_MAP[stationId];
+        if (demo) {
+          setStation(demo);
+          setChargers(demo.chargers);
+        }
+        setLoading(false);
+        return;
+      }
       const res = await api.get(`/stations/${stationId}`);
       setStation(res.data);
       setChargers(res.data.chargers || []);

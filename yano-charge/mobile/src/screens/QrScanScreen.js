@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, ImageBackground } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import api from '../services/api';
 import { Colors } from '../theme/colors';
+import { getStaticChargerByCode } from '../data/staticData';
 import styles from './QrScanScreen.styles';
 
 export default function QrScanScreen({ route, navigation }) {
@@ -9,19 +10,30 @@ export default function QrScanScreen({ route, navigation }) {
   const [scanning, setScanning] = useState(false);
 
   const handleSimulateScan = async () => {
-    const id = manualId.trim();
+    const id = manualId.trim().toUpperCase();
     if (!id) {
       Alert.alert('Enter charger ID', 'Type a charger ID like YANO-01-01 or use the prefilled one.');
       return;
     }
     setScanning(true);
     try {
+      // Try the backend first
       const res = await api.get(`/chargers/scan/${id}`);
       const { charger } = res.data;
-      Alert.alert('Scanned ✅', `Charger ${charger.chargerId} at ${charger.station.name}`);
+      Alert.alert('Scanned ✅', `Charger ${charger.chargerId} at ${charger.station?.name ?? 'station'}`);
       navigation.navigate('ChargerDetail', { chargerId: charger._id, scanned: true });
-    } catch (err) {
-      Alert.alert('Scan failed', err.response?.data?.message || 'Unknown charger ID. Try YANO-01-01');
+    } catch (_) {
+      // Backend unreachable — resolve from static data
+      const charger = getStaticChargerByCode(id);
+      if (charger) {
+        Alert.alert('Scanned ✅ (Demo)', `Charger ${charger.chargerId} at ${charger.station?.name ?? 'station'}`);
+        navigation.navigate('ChargerDetail', { chargerId: charger._id, scanned: true, staticCharger: charger });
+      } else {
+        Alert.alert(
+          'Not Found',
+          'Unknown charger ID.\n\nTry one of:\nYANO-01-01, YANO-02-01, YANO-03-01, YANO-04-01',
+        );
+      }
     } finally {
       setScanning(false);
     }
@@ -50,16 +62,21 @@ export default function QrScanScreen({ route, navigation }) {
           onChangeText={setManualId}
           placeholder="Charger ID (e.g. YANO-01-01)"
           autoCapitalize="characters"
+          placeholderTextColor={Colors.textLight}
         />
       </View>
 
       <TouchableOpacity style={styles.scanButton} onPress={handleSimulateScan} disabled={scanning}>
-        <Text style={styles.scanButtonText}>{scanning ? 'Scanning...' : 'Simulate Scan'}</Text>
+        <Text style={styles.scanButtonText}>
+          {scanning ? 'Scanning...' : 'Simulate Scan'}
+        </Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.manualButton} onPress={handleSimulateScan}>
-        <Text style={styles.manualButtonText}>Or enter charger ID above and tap Simulate Scan</Text>
-      </TouchableOpacity>
+      <View style={styles.demoHint}>
+        <Text style={styles.demoHintText}>
+          Demo charger IDs: YANO-01-01 · YANO-02-01 · YANO-03-01 · YANO-04-01
+        </Text>
+      </View>
     </View>
   );
 }

@@ -1,14 +1,17 @@
 const express = require('express');
 const asyncHandler = require('express-async-handler');
+const mongoose = require('mongoose');
 const { protect } = require('../middleware/auth');
-const Session = require('../models/Session');
-const Charger = require('../models/Charger');
-const User = require('../models/User');
+const Session     = require('../models/Session');
+const Charger     = require('../models/Charger');
+const User        = require('../models/User');
 const Transaction = require('../models/Transaction');
 
 const router = express.Router();
 
-// @desc    Start a charging session (simulated)
+const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+// @desc    Start a charging session
 // @route   POST /api/sessions/start
 // @access  Private
 router.post(
@@ -17,28 +20,29 @@ router.post(
   asyncHandler(async (req, res) => {
     const { chargerId } = req.body;
 
-    const charger = await Charger.findById(chargerId);
-    if (!charger) {
-      res.status(404);
-      throw new Error('Charger not found');
-    }
-    if (charger.status !== 'available') {
-      res.status(400);
-      throw new Error('Charger is not available');
+    if (!chargerId || !isValidObjectId(chargerId)) {
+      return res.status(400).json({ message: 'Invalid charger ID' });
     }
 
-    // Check for existing active session for this user
+    const charger = await Charger.findById(chargerId);
+    if (!charger) {
+      return res.status(404).json({ message: 'Charger not found' });
+    }
+    if (charger.status !== 'available') {
+      return res.status(400).json({ message: 'Charger is not available' });
+    }
+
+    // Prevent duplicate active sessions
     const existing = await Session.findOne({ user: req.user._id, status: 'active' });
     if (existing) {
-      res.status(400);
-      throw new Error('You already have an active charging session');
+      return res.status(400).json({ message: 'You already have an active charging session' });
     }
 
     const session = await Session.create({
-      user: req.user._id,
+      user   : req.user._id,
       station: charger.station,
       charger: charger._id,
-      status: 'active'
+      status : 'active',
     });
 
     charger.status = 'occupied';
@@ -48,15 +52,15 @@ router.post(
       message: 'Charging session started',
       session: {
         ...session.toObject(),
-        speedKw: charger.speedKw,
-        pricePerUnit: charger.pricePerUnit,
-        chargerId: charger.chargerId
-      }
+        speedKw      : charger.speedKw,
+        pricePerUnit : charger.pricePerUnit,
+        chargerId    : charger.chargerId,
+      },
     });
   })
 );
 
-// @desc    Get the user's active session with live simulated progress
+// @desc    Get the user's current active session
 // @route   GET /api/sessions/active
 // @access  Private
 router.get(
@@ -64,23 +68,19 @@ router.get(
   protect,
   asyncHandler(async (req, res) => {
     const session = await Session.findOne({
-      user: req.user._id,
-      status: 'active'
+      user  : req.user._id,
+      status: 'active',
     }).populate('charger station');
 
     if (!session) {
       return res.json({ active: false, message: 'No active session' });
     }
 
-    const startedAt = new Date(session.startedAt);
-    const now = new Date();
-    const elapsedHours = (now - startedAt) / (1000 * 60 * 60);
-
-    // Simulated live values (demo only - real app reads from charger hardware/OCPP)
-    const speedKw = session.charger.speedKw;
-    const pricePerUnit = session.charger.pricePerUnit;
-    const energyConsumed = Math.round((speedKw * elapsedHours) * 10) / 10;
-    const cost = Math.round(energyConsumed * pricePerUnit * 100) / 100;
+    const elapsedHours   = (Date.now() - new Date(session.startedAt)) / 3_600_000;
+    const speedKw        = session.charger.speedKw;
+    const pricePerUnit   = session.charger.pricePerUnit;
+    const energyConsumed = Math.round(speedKw * elapsedHours * 10) / 10;
+    const cost           = Math.round(energyConsumed * pricePerUnit * 100) / 100;
 
     res.json({
       active: true,
@@ -89,84 +89,86 @@ router.get(
         energyConsumed,
         cost,
         elapsedMinutes: Math.round(elapsedHours * 60),
-        statusText: 'Charging...'
-      }
+        statusText    : 'Charging...',
+      },
     });
   })
 );
 
-// @desc    Stop charging session (simulated billing)
+// @desc    Stop a charging session
 // @route   POST /api/sessions/:id/stop
 // @access  Private
 router.post(
   '/:id/stop',
   protect,
   asyncHandler(async (req, res) => {
-    const session = await Session.findById(req.params.id).populate('charger');
+    const { id } = req.params;
+
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid session ID' });
+    }
+
+    const session = await Session.findById(id).populate('charger');
     if (!session) {
-      res.status(404);
-      throw new Error('Session not found');
+      return res.status(404).json({ message: 'Session not found' });
     }
     if (session.user.toString() !== req.user._id.toString()) {
-      res.status(403);
-      throw new Error('Not authorized to stop this session');
+      return res.status(403).json({ message: 'Not authorized to stop this session' });
     }
     if (session.status !== 'active') {
-      res.status(400);
-      throw new Error('Session is not active');
+      return res.status(400).json({ message: 'Session is not active' });
     }
 
-    const startedAt = new Date(session.startedAt);
-    const now = new Date();
-    const elapsedHours = (now - startedAt) / (1000 * 60 * 60);
-    const speedKw = session.charger.speedKw;
-    const pricePerUnit = session.charger.pricePerUnit;
-    const energyConsumed = Math.round((speedKw * elapsedHours) * 10) / 10;
-    const cost = Math.round(energyConsumed * pricePerUnit * 100) / 100;
+    const elapsedHours   = (Date.now() - new Date(session.startedAt)) / 3_600_000;
+    const speedKw        = session.charger.speedKw;
+    const pricePerUnit   = session.charger.pricePerUnit;
+    const energyConsumed = Math.round(speedKw * elapsedHours * 10) / 10;
+    const cost           = Math.round(energyConsumed * pricePerUnit * 100) / 100;
 
-    // Wallet deduction
+    // Check wallet balance
     const user = await User.findById(req.user._id);
     if (user.walletBalance < cost) {
-      res.status(400);
-      throw new Error('Insufficient wallet balance. Please add money.');
+      return res.status(400).json({
+        message: `Insufficient wallet balance (₹${user.walletBalance}). Need ₹${cost}.`,
+      });
     }
 
-    session.endedAt = now;
+    // Finalise session
+    session.endedAt        = new Date();
     session.energyConsumed = energyConsumed;
-    session.cost = cost;
-    session.status = 'completed';
+    session.cost           = cost;
+    session.status         = 'completed';
     await session.save();
 
+    // Free the charger
     session.charger.status = 'available';
     await session.charger.save();
 
+    // Deduct wallet
     user.walletBalance = Math.round((user.walletBalance - cost) * 100) / 100;
     await user.save();
 
+    // Record transaction
     const transaction = await Transaction.create({
-      user: req.user._id,
-      type: 'debit',
-      amount: cost,
-      status: 'success',
-      description: `EV charging - ${session.charger.chargerId} (${energyConsumed} kWh)`,
-      reference: `YANO-${session._id}`,
-      session: session._id
+      user       : req.user._id,
+      type       : 'debit',
+      amount     : cost,
+      status     : 'success',
+      description: `EV charging – ${session.charger.chargerId} (${energyConsumed} kWh)`,
+      reference  : `YANO-${session._id}`,
+      session    : session._id,
     });
 
     res.json({
       message: 'Charging session stopped',
-      session: {
-        ...session.toObject(),
-        energyConsumed,
-        cost
-      },
+      session: { ...session.toObject(), energyConsumed, cost },
       walletBalance: user.walletBalance,
-      transaction
+      transaction,
     });
   })
 );
 
-// @desc    Get user's charging session history
+// @desc    Get session history for the current user
 // @route   GET /api/sessions
 // @access  Private
 router.get(

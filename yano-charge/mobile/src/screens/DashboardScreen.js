@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
 import api from '../services/api';
 import { Colors } from '../theme/colors';
+import { STATIC_DASHBOARD } from '../data/staticData';
 import styles from './DashboardScreen.styles';
 
 export default function DashboardScreen({ navigation }) {
-  const [data, setData] = useState(null);
+  const [data, setData]     = useState(STATIC_DASHBOARD);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -16,9 +17,9 @@ export default function DashboardScreen({ navigation }) {
     setLoading(true);
     try {
       const res = await api.get('/dashboard');
-      setData(res.data);
-    } catch (e) {
-      // ignore
+      if (res.data) setData(res.data);
+    } catch (_) {
+      // Static data already in state
     } finally {
       setLoading(false);
     }
@@ -67,7 +68,9 @@ export default function DashboardScreen({ navigation }) {
           renderItem={({ item }) => (
             <View style={styles.sessionRow}>
               <View style={[styles.sessionChip, item.status === 'completed' && styles.sessionChipDone]}>
-                <Text style={styles.sessionChipText}>{item.status.charAt(0).toUpperCase() + item.status.slice(1)}</Text>
+                <Text style={styles.sessionChipText}>
+                  {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+                </Text>
               </View>
               <View style={styles.sessionInfo}>
                 <Text style={styles.sessionTitle}>{item.charger?.chargerId || 'Charger'}</Text>
@@ -85,6 +88,11 @@ export default function DashboardScreen({ navigation }) {
           )}
           keyExtractor={(item) => item._id}
           contentContainerStyle={styles.listContent}
+          ListEmptyComponent={
+            <View style={{ padding: 24, alignItems: 'center' }}>
+              <Text style={{ color: Colors.textSecondary }}>No sessions yet</Text>
+            </View>
+          }
         />
       </View>
     </View>

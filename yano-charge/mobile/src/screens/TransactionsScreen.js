@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import api from '../services/api';
 import { Colors } from '../theme/colors';
+import { STATIC_TRANSACTIONS } from '../data/staticData';
 import styles from './TransactionsScreen.styles';
 
 export default function TransactionsScreen({ navigation }) {
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [transactions, setTransactions] = useState(STATIC_TRANSACTIONS);
+  const [loading, setLoading]           = useState(true);
 
   useEffect(() => {
     fetchTransactions();
@@ -16,9 +17,9 @@ export default function TransactionsScreen({ navigation }) {
     setLoading(true);
     try {
       const res = await api.get('/wallet/transactions');
-      setTransactions(res.data);
-    } catch (e) {
-      // ignore
+      setTransactions(res.data.length ? res.data : STATIC_TRANSACTIONS);
+    } catch (_) {
+      // Static data already in state
     } finally {
       setLoading(false);
     }
@@ -41,7 +42,7 @@ export default function TransactionsScreen({ navigation }) {
           renderItem={({ item }) => (
             <View style={styles.txRow}>
               <View style={[styles.txIconWrap, item.type === 'credit' ? styles.txIconCredit : styles.txIconDebit]}>
-                <Text style={styles.txIcon}>{item.type === 'credit' ? '+' : '−'}</Text>
+                <Text style={styles.txIcon}>{item.type === 'credit' ? '↑' : '↓'}</Text>
               </View>
               <View style={styles.txInfo}>
                 <Text style={styles.txTitle}>{item.description}</Text>
@@ -55,6 +56,11 @@ export default function TransactionsScreen({ navigation }) {
           )}
           keyExtractor={(item) => item._id}
           contentContainerStyle={styles.listContent}
+          ListEmptyComponent={
+            <View style={{ padding: 40, alignItems: 'center' }}>
+              <Text style={{ color: Colors.textSecondary }}>No transactions yet</Text>
+            </View>
+          }
         />
       )}
     </View>

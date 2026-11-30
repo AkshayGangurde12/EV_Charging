@@ -36,5 +36,7 @@ export default StyleSheet.create({
   },
   scanButtonText: { color: '#fff', fontSize: 17, fontWeight: '800' },
   manualButton: { marginHorizontal: 24, marginTop: 12, alignItems: 'center' },
-  manualButtonText: { fontSize: 13, color: Colors.textLight }
+  manualButtonText: { fontSize: 13, color: Colors.textLight },
+  demoHint: { marginHorizontal: 24, marginTop: 14, alignItems: 'center' },
+  demoHintText: { fontSize: 12, color: Colors.textLight, textAlign: 'center', lineHeight: 18 }
 });

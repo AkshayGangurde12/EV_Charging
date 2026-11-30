@@ -1,36 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
 import api from '../services/api';
 import { Colors } from '../theme/colors';
+import { STATIC_WALLET_BALANCE, STATIC_TRANSACTIONS } from '../data/staticData';
 import styles from './WalletScreen.styles';
 
 export default function WalletScreen({ navigation }) {
-  const [balance, setBalance] = useState(0);
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [balance, setBalance]           = useState(STATIC_WALLET_BALANCE);
+  const [transactions, setTransactions] = useState(STATIC_TRANSACTIONS);
+  const [loading, setLoading]           = useState(true);
 
   useEffect(() => {
-    fetchBalance();
-    fetchTransactions();
+    fetchAll();
   }, []);
 
-  const fetchBalance = async () => {
+  const fetchAll = async () => {
+    setLoading(true);
     try {
-      const res = await api.get('/wallet/balance');
-      setBalance(res.data.balance);
-    } catch (e) {
-      // ignore
+      const [balRes, txRes] = await Promise.all([
+        api.get('/wallet/balance'),
+        api.get('/wallet/transactions'),
+      ]);
+      setBalance(balRes.data.balance ?? STATIC_WALLET_BALANCE);
+      setTransactions(txRes.data.length ? txRes.data : STATIC_TRANSACTIONS);
+    } catch (_) {
+      // Backend unreachable — static data already set as default state
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchTransactions = async () => {
-    try {
-      const res = await api.get('/wallet/transactions');
-      setTransactions(res.data);
-    } catch (e) {
-      // ignore
     }
   };
 
@@ -64,7 +60,9 @@ export default function WalletScreen({ navigation }) {
             data={transactions.slice(0, 5)}
             renderItem={({ item }) => (
               <View style={styles.txRow}>
-                <View style={styles.txIconWrap}><Text style={styles.txIcon}>{item.type === 'credit' ? '+' : '−'}</Text></View>
+                <View style={styles.txIconWrap}>
+                  <Text style={styles.txIcon}>{item.type === 'credit' ? '↑' : '↓'}</Text>
+                </View>
                 <View style={styles.txInfo}>
                   <Text style={styles.txTitle}>{item.description}</Text>
                   <Text style={styles.txTime}>{new Date(item.createdAt).toLocaleDateString()}</Text>
@@ -76,11 +74,12 @@ export default function WalletScreen({ navigation }) {
             )}
             keyExtractor={(item) => item._id}
             contentContainerStyle={styles.listContent}
+            ListEmptyComponent={
+              <View style={styles.empty}>
+                <Text style={styles.emptyText}>No transactions yet</Text>
+              </View>
+            }
           />
-
-          {transactions.length === 0 && (
-            <View style={styles.empty}><Text style={styles.emptyText}>No transactions yet</Text></View>
-          )}
         </>
       )}
     </View>
